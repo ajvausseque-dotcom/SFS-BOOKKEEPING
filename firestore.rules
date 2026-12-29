@@ -1,0 +1,263 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampsOnCreate(data) {
+      return data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsOnUpdate(data) {
+      return data.createdAt == existing().createdAt &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidPracticeProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cloudEmail is string && data.cloudEmail.size() <= 200 &&
+             data.activeWindowName is string && data.activeWindowName.size() <= 80 &&
+             data.seeded is bool;
+    }
+
+    function isValidClientProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.company is string && data.company.size() >= 1 && data.company.size() <= 160 &&
+             data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 160 &&
+             data.email is string && data.email.size() <= 240 &&
+             data.fee is number && data.fee >= 0 && data.fee <= 10000000 &&
+             data.address is string && data.address.size() <= 240;
+    }
+
+    function isValidFinancialWindow(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000;
+    }
+
+    function isValidInvoiceRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.windowId is string && data.windowId.size() >= 1 && data.windowId.size() <= 128 &&
+             data.ref is int && data.ref >= 1 && data.ref <= 1000000 &&
+             data.monthGroup is string && data.monthGroup.size() >= 1 && data.monthGroup.size() <= 100 &&
+             data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 160 &&
+             data.email is string && data.email.size() <= 240 &&
+             data.address is string && data.address.size() <= 240 &&
+             data.company is string && data.company.size() >= 1 && data.company.size() <= 160 &&
+             data.detail is string && data.detail.size() <= 240 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.paid is number && data.paid >= 0 && data.paid <= 100000000 &&
+             data.status in ['PENDING', 'PARTIALLY PAID', 'PAID', 'SUSPENDED'] &&
+             data.docsDone is bool &&
+             data.comments is string && data.comments.size() <= 500 &&
+             data.paymentDate is string && data.paymentDate.size() <= 32;
+    }
+
+    function isValidDailyNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500;
+    }
+
+    function isValidChecklistItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 240 &&
+             data.done is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000;
+    }
+
+    function isValidDropFileEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 128 &&
+             data.subfolder is string && data.subfolder.size() >= 1 && data.subfolder.size() <= 80 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             data.dateStr is string && data.dateStr.size() <= 32 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 1000000000;
+    }
+
+    function isValidPracticeAdmin(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 60 &&
+             data.pin is string && data.pin.size() >= 4 && data.pin.size() <= 8 &&
+             data.role is string && data.role.size() >= 1 && data.role.size() <= 80 &&
+             data.removable is bool;
+    }
+
+    function isValidActivityFeedItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 32 &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 300;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'cloudEmail', 'activeWindowName', 'seeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'cloudEmail', 'activeWindowName', 'seeded', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsOnCreate(incoming()) &&
+                       isValidPracticeProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsOnUpdate(incoming()) &&
+                       isValidPracticeProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['cloudEmail', 'activeWindowName', 'seeded', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /clients/{clientId} {
+        allow get: if isOwner(userId) && isValidId(clientId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(clientId) &&
+                         incoming().keys().hasAll(['userId', 'company', 'contact', 'email', 'fee', 'address', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'company', 'contact', 'email', 'fee', 'address', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidClientProfile(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(clientId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidClientProfile(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['company', 'contact', 'email', 'fee', 'address', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(clientId);
+      }
+
+      match /windows/{windowId} {
+        allow get: if isOwner(userId) && isValidId(windowId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(windowId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidFinancialWindow(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(windowId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidFinancialWindow(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sortOrder', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(windowId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isOwner(userId) && isValidId(invoiceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(invoiceId) &&
+                         incoming().keys().hasAll(['userId', 'windowId', 'ref', 'monthGroup', 'contact', 'email', 'address', 'company', 'detail', 'amount', 'paid', 'status', 'docsDone', 'comments', 'paymentDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'windowId', 'ref', 'monthGroup', 'contact', 'email', 'address', 'company', 'detail', 'amount', 'paid', 'status', 'docsDone', 'comments', 'paymentDate', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidInvoiceRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(invoiceId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidInvoiceRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['windowId', 'ref', 'monthGroup', 'contact', 'email', 'address', 'company', 'detail', 'amount', 'paid', 'status', 'docsDone', 'comments', 'paymentDate', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(invoiceId);
+      }
+
+      match /dailyNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'dateKey', 'text', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateKey', 'text', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidDailyNote(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidDailyNote(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'text', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /checklistItems/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'text', 'done', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'text', 'done', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidChecklistItem(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidChecklistItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'done', 'sortOrder', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /dropFiles/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(docId) &&
+                         incoming().keys().hasAll(['userId', 'clientId', 'subfolder', 'fileName', 'dateStr', 'sizeBytes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'clientId', 'subfolder', 'fileName', 'dateStr', 'sizeBytes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidDropFileEntry(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(docId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidDropFileEntry(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'subfolder', 'fileName', 'dateStr', 'sizeBytes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /practiceAdmins/{adminId} {
+        allow get: if isOwner(userId) && isValidId(adminId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(adminId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'username', 'pin', 'role', 'removable', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'username', 'pin', 'role', 'removable', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidPracticeAdmin(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(adminId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidPracticeAdmin(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'pin', 'role', 'removable', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(adminId) && existing().removable == true;
+      }
+
+      match /activityFeed/{feedId} {
+        allow get: if isOwner(userId) && isValidId(feedId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(feedId) &&
+                         incoming().keys().hasAll(['userId', 'timestampLabel', 'actorName', 'message', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'timestampLabel', 'actorName', 'message', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidActivityFeedItem(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(feedId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming()) &&
+                         isValidActivityFeedItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['timestampLabel', 'actorName', 'message', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(feedId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SFS Bookkeepers",
+  "description": "Debtors book, client profiles, financial year invoicing, digital drop file, bank statement auto-matcher, and cloud backup portal for SFS Bookkeepers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

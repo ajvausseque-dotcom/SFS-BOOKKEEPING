@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SFS Bookkeepers</string>
+    <string name="practice_address">11 DeWaal Street, Brackendowns, Johannesburg, 1449</string>
+    <string name="practice_reg">CK 2015/250759/07</string>
+    <string name="practice_phone">011-867-3533 RXT 414</string>
+    <string name="practice_website">www.sfsbookkeepers.co.za</string>
+    <string name="bank_name">SFS BOOKKEEPING SERVICES</string>
+    <string name="bank_branch">STD. BANK - KILLARNEY | BRANCH NO: 007205</string>
+    <string name="bank_account">ACC. NO: 061473855</string>
+    <string name="payment_notice">Please note: Fees are to be paid by the 1st of the coming month.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+</resources>

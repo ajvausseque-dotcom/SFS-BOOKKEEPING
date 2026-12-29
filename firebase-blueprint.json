@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "PracticeProfile": {
+      "title": "PracticeProfile",
+      "description": "Practice settings and linked Google cloud backup email for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "cloudEmail": { "type": "string", "description": "Linked Google backup/report email." },
+        "activeWindowName": { "type": "string", "description": "Selected financial year window name." },
+        "seeded": { "type": "boolean", "description": "Whether initial SFS clients and invoices were seeded." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "cloudEmail", "activeWindowName", "seeded", "createdAt", "updatedAt"]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "SFS Bookkeepers client entity profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "company": { "type": "string" },
+        "contact": { "type": "string" },
+        "email": { "type": "string" },
+        "fee": { "type": "number" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "company", "contact", "email", "fee", "address", "createdAt", "updatedAt"]
+    },
+    "FinancialWindow": {
+      "title": "FinancialWindow",
+      "description": "Financial year billing window (e.g. MARCH 2026 - FEB 2027).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Individual SFS invoice line item within a financial year window.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "windowId": { "type": "string" },
+        "ref": { "type": "integer" },
+        "monthGroup": { "type": "string" },
+        "contact": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "company": { "type": "string" },
+        "detail": { "type": "string" },
+        "amount": { "type": "number" },
+        "paid": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "PARTIALLY PAID", "PAID", "SUSPENDED"] },
+        "docsDone": { "type": "boolean" },
+        "comments": { "type": "string" },
+        "paymentDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "windowId", "ref", "monthGroup", "contact", "email", "address", "company", "detail", "amount", "paid", "status", "docsDone", "comments", "paymentDate", "createdAt", "updatedAt"]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "Calendar daily reminder or follow-up note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "text", "createdAt", "updatedAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Monthly debtors book compliance control toggle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "done": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "done", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "DropFileEntry": {
+      "title": "DropFileEntry",
+      "description": "Uploaded document metadata record inside a client's digital drop file folder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "subfolder": { "type": "string" },
+        "fileName": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clientId", "subfolder", "fileName", "dateStr", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "PracticeAdmin": {
+      "title": "PracticeAdmin",
+      "description": "Practice administrator record for operator tracking and PIN switching.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "username": { "type": "string" },
+        "pin": { "type": "string" },
+        "role": { "type": "string" },
+        "removable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "username", "pin", "role", "removable", "createdAt", "updatedAt"]
+    },
+    "ActivityFeedItem": {
+      "title": "ActivityFeedItem",
+      "description": "Live activity log entry for practice actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "actorName": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "timestampLabel", "actorName", "message", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PracticeProfile" },
+      "description": "Practice configuration per authenticated user."
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientProfile" },
+      "description": "Client profiles scoped to the user."
+    },
+    "/users/{userId}/windows/{windowId}": {
+      "schema": { "$ref": "#/entities/FinancialWindow" },
+      "description": "Financial year windows scoped to the user."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "Invoices scoped to the user."
+    },
+    "/users/{userId}/dailyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Calendar daily notes scoped to the user."
+    },
+    "/users/{userId}/checklistItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "Monthly checklist items scoped to the user."
+    },
+    "/users/{userId}/dropFiles/{docId}": {
+      "schema": { "$ref": "#/entities/DropFileEntry" },
+      "description": "Digital drop file entries scoped to the user."
+    },
+    "/users/{userId}/practiceAdmins/{adminId}": {
+      "schema": { "$ref": "#/entities/PracticeAdmin" },
+      "description": "Practice administrator records scoped to the user."
+    },
+    "/users/{userId}/activityFeed/{feedId}": {
+      "schema": { "$ref": "#/entities/ActivityFeedItem" },
+      "description": "Live feed updates scoped to the user."
+    }
+  }
+}
